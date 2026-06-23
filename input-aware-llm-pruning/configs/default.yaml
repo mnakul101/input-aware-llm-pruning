@@ -1,0 +1,59 @@
+model:
+  base_model: "meta-llama/Llama-2-7b-hf"   # HuggingFace model id or local path
+  model_type: "llama"                         # llama | bloom | baichuan | chatglm
+  cache_dir: null                             # Optional HF cache dir
+
+sparsity:
+  levels: [0.0, 0.3, 0.5, 0.7, 0.9]         # Discrete sparsity levels to prune at
+
+pruning:
+  pruner_type: "taylor"        # random | l1 | l2 | taylor
+  block_wise: true             # Prune block-wise (recommended)
+  block_mlp_layer_start: 4
+  block_mlp_layer_end: 30
+  block_attention_layer_start: 4
+  block_attention_layer_end: 30
+  max_seq_len: 128             # Calibration sequence length for importance estimation
+  n_calibration_samples: 10   # Samples used to compute Taylor importance
+  device: "cuda"
+  eval_device: "cuda"
+
+
+labeling:
+  alpha: 0.1                   # Weight on sparsity bonus in s*(x) = argmax_s p(y|x,s) + α·s
+  metric: "neg_perplexity"     # neg_perplexity | task_accuracy
+  dataset: "wikitext2"         # Dataset used to compute p(y|x,s)
+  n_samples: 2000              # Number of (x, s*) pairs to generate
+  max_seq_len: 256
+  batch_size: 8
+  device: "cuda"
+
+router:
+  # Input features come from mean-pooled last hidden state of the frozen base model
+  feature_extractor: "embedding_mean_pool"   # embedding_mean_pool | last_hidden_mean_pool
+  hidden_dims: [512, 256, 128]
+  dropout: 0.1
+  # Training
+  lr: 1.0e-3
+  weight_decay: 1.0e-4
+  epochs: 30
+  batch_size: 64
+  val_split: 0.1
+  seed: 42
+  device: "cuda"
+
+inference:
+  max_new_tokens: 200
+  temperature: 1.0
+  top_p: 0.95
+  top_k: 50
+  device: "cuda"
+
+paths:
+  llm_pruner_dir: "./LLM-Pruner"             # Clone of https://github.com/horseee/LLM-Pruner
+  checkpoints_dir: "./checkpoints"
+  pruned_models_dir: "./checkpoints/pruned"
+  labels_dir: "./data/labels"
+  features_dir: "./data/features"
+  router_dir: "./checkpoints/router"
+  results_dir: "./results"
